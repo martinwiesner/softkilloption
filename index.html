@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKO · 2D-Topologieoptimierung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15171E;--ink2:#1C1F27;--ink3:#2A2D36;--paper:#F3F0E8;--paper2:#FBFAF6;--line:#DDD8CC;--mute:#B9BDC7;--mute2:#6B6F79;--orange:#FF6B3D;--rust:#B83A12;--teal:#2A9D8F;--teal2:#1F6F66}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:'IBM Plex Sans',Arial,sans-serif;font-size:14px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.mono{font-family:'JetBrains Mono','Courier New',monospace}
+header{padding:18px 28px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;border-bottom:1px solid var(--ink3)}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--orange);letter-spacing:.04em}
+h1{font-family:'Space Grotesk',Arial,sans-serif;font-size:28px;font-weight:700;line-height:1.1;margin-top:6px}
+header .sub{color:var(--mute);font-size:14px;margin-top:4px}
+header .formula{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+header .formula b{color:var(--orange);font-weight:600}
+main{flex:1;display:grid;grid-template-columns:330px 1fr;min-height:0}
+aside{background:var(--ink2);overflow-y:auto;padding:14px 18px 28px;border-right:1px solid var(--ink3)}
+aside section{padding:12px 0 14px;border-bottom:1px solid var(--ink3)}
+.lab{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--orange);letter-spacing:.05em;margin-bottom:10px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;background:var(--ink3);border:1px solid transparent;border-radius:8px;color:var(--paper);cursor:pointer;font:500 11px 'IBM Plex Sans',Arial,sans-serif}
+.tool svg{width:22px;height:22px}
+.tool:hover{border-color:#4A4E58}
+.tool.active{background:var(--paper);color:var(--ink)}
+.tool.sep{grid-column:span 1}
+.sublab{font-size:11px;color:var(--mute2);margin:10px 0 6px;font-family:'JetBrains Mono',monospace}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row>span{flex:1;color:var(--mute)}
+.row input[type=number]{width:86px;background:var(--ink);border:1px solid var(--ink3);color:var(--paper);border-radius:6px;padding:5px 7px;font:13px 'JetBrains Mono',monospace;text-align:right}
+.row input[type=range]{flex:1.3;accent-color:var(--orange)}
+.row output{width:52px;text-align:right;font:13px 'JetBrains Mono',monospace;color:var(--paper)}
+.row em{font-style:normal;color:var(--mute2);font-size:12px;width:26px}
+.chk{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--mute);cursor:pointer}
+.chk input{accent-color:var(--orange)}
+.hint{color:var(--mute2);font-size:12px;line-height:1.45;margin-top:8px}
+.ptitle{font-family:'Space Grotesk',Arial,sans-serif;font-size:16px;font-weight:600;margin-bottom:6px}
+.quick{display:flex;gap:4px;margin:4px 0 6px}
+.quick button{flex:1;background:var(--ink3);border:0;color:var(--paper);border-radius:6px;padding:4px 0;cursor:pointer;font-size:14px}
+.quick button:hover{background:#3A3E4A}
+.btn{background:var(--ink3);border:1px solid #3A3E4A;color:var(--paper);border-radius:8px;padding:7px 12px;cursor:pointer;font:500 13px 'IBM Plex Sans',Arial,sans-serif;white-space:nowrap}
+.btn:hover{border-color:var(--mute2)}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:var(--ink);font-weight:600}
+.btn.danger{color:#FF9A7A}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+details{padding:12px 0;color:var(--mute);line-height:1.5;font-size:13px}
+details summary{cursor:pointer;color:var(--paper);font-weight:500}
+details p,details ol{margin-top:8px}
+details ol{padding-left:18px}
+details code{font-family:'JetBrains Mono',monospace;color:var(--orange);font-size:12px}
+.stage{display:grid;grid-template-rows:auto 1fr auto;min-height:0;min-width:0}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--ink3);flex-wrap:wrap}
+.bar select{background:var(--ink3);color:var(--paper);border:1px solid #3A3E4A;border-radius:8px;padding:7px 10px;font:13px 'IBM Plex Sans',Arial,sans-serif}
+.seg{display:flex;background:var(--ink3);border-radius:8px;padding:3px}
+.seg button{background:none;border:0;color:var(--mute);padding:5px 10px;border-radius:6px;cursor:pointer;font:500 12px 'IBM Plex Sans',Arial,sans-serif}
+.seg button.on{background:var(--paper);color:var(--ink)}
+.grow{flex:1}
+.remove{display:flex;align-items:center;gap:8px;background:var(--ink3);border-radius:8px;padding:5px 12px;color:var(--mute);font-size:13px}
+.remove input{width:100px;accent-color:var(--orange)}
+.remove output{font:600 14px 'JetBrains Mono',monospace;color:var(--orange);width:42px;text-align:right}
+.canvasWrap{position:relative;background:var(--paper);min-height:0;overflow:hidden}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.foot{display:grid;grid-template-columns:1fr 300px;gap:16px;padding:10px 16px;border-top:1px solid var(--ink3);align-items:center}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px}
+.stat{display:flex;flex-direction:column}
+.stat small{font:11px 'JetBrains Mono',monospace;color:var(--mute2)}
+.stat b{font:600 16px 'JetBrains Mono',monospace;color:var(--paper)}
+#msg{grid-column:1/-1;font-size:13px;color:var(--mute);min-height:18px}
+#msg.err{color:#FF9A7A}
+#chart{width:300px;height:70px}
+@media (max-width:900px){body{height:auto;overflow:auto}main{grid-template-columns:1fr}.canvasWrap{height:60vh}.foot{grid-template-columns:1fr}header{flex-direction:column;align-items:flex-start}header .formula{text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="kicker">KI-BASIERTES DESIGN · WERKZEUG</div>
+    <h1>Soft Kill Option – 2D-Topologieoptimierung</h1>
+    <p class="sub">Lager und Lasten als Kurven zeichnen, starten, zusehen wie das Material „weich stirbt“.</p>
+  </div>
+  <div class="formula">E<sub>neu</sub> = E<sub>alt</sub> + <b>k</b> · (σ<sub>vM</sub> − σ<sub>ref</sub>)<br><span style="color:#6B6F79">nach C. Mattheck · biologisches Wachstum</span></div>
+</header>
+<main>
+<aside>
+  <section>
+    <div class="lab">01 · WERKZEUG</div>
+    <div class="tools" id="tools">
+      <button class="tool" data-tool="select" title="Auswählen (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3l14 8-6.5 1.5L9.5 19z"/></svg>Auswahl</button>
+      <button class="tool" data-tool="fix" title="Fixlager (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l-7 11h14z"/><path d="M3 18h18M6 18l-2 3M10 18l-2 3M14 18l-2 3M18 18l-2 3"/></svg>Fixlager</button>
+      <button class="tool" data-tool="slide" title="Gleitlager (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l-6 9h12z"/><circle cx="8" cy="15" r="2"/><circle cx="16" cy="15" r="2"/><path d="M3 19h18"/></svg>Gleitlager</button>
+      <button class="tool" data-tool="load" title="Last (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15M6 12l6 7 6-7"/></svg>Last</button>
+      <button class="tool" data-tool="cut" title="Bauraum entfernen (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.5"><circle cx="12" cy="12" r="8"/></svg>Entfernen</button>
+      <button class="tool" data-tool="add" title="Bauraum ergänzen (A)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>Ergänzen</button>
+      <button class="tool" data-tool="keep" title="Festbereich, wird nicht optimiert (K)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Festbereich</button>
+      <button class="tool" data-tool="erase" title="Lager/Last einzeln löschen (X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Löschen</button>
+    </div>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="btnClearBC" style="flex:1">Alle Lager &amp; Lasten entfernen</button></div>
+    <div class="row" id="brushRow"><span>Pinselradius</span><input type="range" min="0.5" max="20" step="0.5" data-p="brush"><output data-o="brush"></output><em>mm</em></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section>
+    <div class="lab">02 · EIGENSCHAFTEN</div>
+    <div id="props"></div>
+  </section>
+
+  <section>
+    <div class="lab">03 · BAURAUM &amp; MATERIAL</div>
+    <label class="row"><span>Breite</span><input type="number" data-p="W" min="10" step="10"><em>mm</em></label>
+    <label class="row"><span>Höhe</span><input type="number" data-p="H" min="10" step="10"><em>mm</em></label>
+    <label class="row"><span>Elemente in x</span><input type="number" data-p="nelx" min="10" max="240" step="10"><em></em></label>
+    <label class="row"><span>E-Modul</span><input type="number" data-p="E" min="1" step="1000"><em>MPa</em></label>
+    <label class="row"><span>Querkontraktion ν</span><input type="number" data-p="nu" min="0" max="0.49" step="0.01"><em></em></label>
+    <label class="row"><span>Dicke t</span><input type="number" data-p="t" min="0.1" step="1"><em>mm</em></label>
+    <p class="hint mono" id="meshInfo"></p>
+  </section>
+
+  <section>
+    <div class="lab">04 · SOFT KILL OPTION</div>
+    <div class="row"><span>Zielvolumen (Rest)</span><input type="range" min="5" max="90" step="1" data-p="vol"><output data-o="vol"></output><em>%</em></div>
+    <div class="row"><span>Abtragrate / Iter.</span><input type="range" min="0.5" max="8" step="0.5" data-p="rate"><output data-o="rate"></output><em>%</em></div>
+    <div class="row"><span>Lernrate k</span><input type="range" min="0.1" max="2" step="0.05" data-p="k"><output data-o="k"></output><em></em></div>
+    <div class="row"><span>Glättungsradius</span><input type="range" min="1" max="4" step="0.1" data-p="rf"><output data-o="rf"></output><em>El.</em></div>
+    <label class="chk"><input type="checkbox" id="multi" checked>Jede Last einzeln absichern (eigene Lastfälle)</label>
+    <label class="row"><span>max. Iterationen</span><input type="number" data-p="maxIt" min="1" max="1000" step="10"><em></em></label>
+  </section>
+
+  <section>
+    <div class="lab">05 · DATEI</div>
+    <div class="btns">
+      <button class="btn" id="btnPng">Bild speichern (PNG)</button>
+      <button class="btn" id="btnSave">Setup speichern</button>
+      <button class="btn" id="btnLoad">Setup laden</button>
+      <button class="btn danger" id="btnClear">Alles löschen</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <details>
+    <summary>So rechnet das Werkzeug</summary>
+    <ol>
+      <li>FE-Rechnung des Bauraums (ebener Spannungszustand, lineare Viereckelemente).</li>
+      <li>Von-Mises-Spannung je Element, über den Glättungsradius gemittelt.</li>
+      <li>E-Modul je Element anpassen: <code>E += k·(σ − σ_ref)</code>. Hoch belastete Bereiche werden steifer, gering belastete weicher.</li>
+      <li>Elemente, die bei E<sub>min</sub> ankommen, sind „weich getötet“: Sie bleiben im Netz, tragen aber praktisch nicht mehr mit.</li>
+    </ol>
+    <p>σ<sub>ref</sub> wird in jeder Iteration so gewählt, dass das Volumen um die Abtragrate sinkt, bis das Zielvolumen erreicht ist. Elemente direkt an Lagern und Lasten bleiben erhalten.</p>
+    <p>Kurzbefehle: V F G L E A K X · Leertaste Start/Pause · Entf löscht Auswahl · Strg/⌘+Z rückgängig</p>
+  </details>
+</aside>
+
+<div class="stage">
+  <div class="bar">
+    <select id="preset" title="Beispiel laden">
+      <option value="">Beispiel laden …</option>
+      <option value="kragarm">Kragarm</option>
+      <option value="mbb">MBB-Balken (Halbmodell)</option>
+      <option value="bruecke">Brücke</option>
+      <option value="lwinkel">L-Winkel</option>
+      <option value="konsole">Wandkonsole</option>
+      <option value="leer">Leerer Bauraum</option>
+    </select>
+    <div class="seg" id="viewSeg">
+      <button data-v="kontur" class="on">Kontur</button>
+      <button data-v="dichte">Steifigkeit</button>
+      <button data-v="spannung">Spannung</button>
+    </div>
+    <label class="remove" title="Anteil des Bauraums, der weggenommen wird. Auch während oder nach der Rechnung änderbar – dann einfach weiter mit Start.">
+      <span>Material entfernen</span>
+      <input type="range" id="remove" min="10" max="95" step="1">
+      <output id="removeOut"></output>
+    </label>
+    <div class="grow"></div>
+    <button class="btn" id="btnReset" title="Material wieder auffüllen">Zurücksetzen</button>
+    <button class="btn" id="btnStep">1 Schritt</button>
+    <button class="btn primary" id="btnRun">▶ Start</button>
+  </div>
+  <div class="canvasWrap" id="wrap"><canvas id="cv"></canvas></div>
+  <div class="foot">
+    <div class="stats">
+      <div class="stat"><small>Iteration</small><b id="sIt">0</b></div>
+      <div class="stat"><small>Volumen</small><b id="sV">100 %</b></div>
+      <div class="stat"><small>σ_vM,max</small><b id="sS">–</b></div>
+      <div class="stat"><small>u_max</small><b id="sU">–</b></div>
+      <div class="stat"><small>Nachgiebigkeit F·u</small><b id="sC">–</b></div>
+      <div class="stat"><small>Sensoren δ (Verschiebung je Last)</small><b id="sSens">–</b></div>
+    </div>
+    <canvas id="chart" width="600" height="140" title="Volumen (türkis) und Nachgiebigkeit relativ zum Start (orange)"></canvas>
+    <div id="msg"></div>
+  </div>
+</div>
+</main>
+
+<script>
+"use strict";
+// ================= Zustand =================
+const P = {W:200,H:100,nelx:100,E:210000,nu:0.3,t:10,vol:40,rate:3,k:1,rf:1.5,maxIt:150,brush:3,multi:true};
+const EMIN = 1e-3;
+let STIM_Q = 0.5; // Reiz: σ_vM / (E/E0)^0.5 – weiche Elemente in einem Lastpfad bleiben sichtbar belastet
+let curves = [], strokes = [], selId = null, nextId = 1, tool = 'fix', view = 'kontur';
+const defaults = {fix:{}, slide:{angle:0,tangential:false}, load:{F:1000,angle:-90,normal:false,flip:false,uZul:0}};
+const NAMES = {fix:'Fixlager', slide:'Gleitlager', load:'Last'};
+let runStart = 0, atGoal = 0, M = null, running = false, iter = 0, hist = [], converged = false, stats = null;
+let undoStack = [];
+const $ = id => document.getElementById(id);
+const clampi = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmt = (v,d=0) => Number(v).toLocaleString('de-DE',{maximumFractionDigits:d, minimumFractionDigits:0});
+
+// ================= FE-Grundlagen =================
+let KE = null, KE_NU = null;
+function computeKE(nu){
+  const c = 1/(1-nu*nu);
+  const D = [[c,c*nu,0],[c*nu,c,0],[0,0,c*(1-nu)/2]];
+  const xi=[-1,1,1,-1], et=[-1,-1,1,1], g=1/Math.sqrt(3);
+  const K = new Float64Array(64);
+  for (const gx of [-g,g]) for (const gy of [-g,g]) {
+    const B = [new Float64Array(8),new Float64Array(8),new Float64Array(8)];
+    for (let i=0;i<4;i++){
+      const dx = xi[i]*(1+et[i]*gy)/2, dy = et[i]*(1+xi[i]*gx)/2; // Einheitselement, dξ/dx = 2
+      B[0][2*i]=dx; B[1][2*i+1]=dy; B[2][2*i]=dy; B[2][2*i+1]=dx;
+    }
+    for (let a=0;a<8;a++) for (let b=0;b<8;b++){
+      let s=0;
+      for (let p=0;p<3;p++) for (let q=0;q<3;q++) s += B[p][a]*D[p][q]*B[q][b];
+      K[a*8+b] += s*0.25; // detJ
+    }
+  }
+  return K;
+}
+
+function ensureMesh(force){
+  const nelx = clampi(Math.round(P.nelx),10,240);
+  const nely = clampi(Math.round(nelx*P.H/P.W),4,240);
+  const key = nelx+'x'+nely+'@'+P.W;
+  if (M && M.key===key && !force) return;
+  const h = P.W/nelx, ne = nelx*nely, nn=(nelx+1)*(nely+1), ndof=2*nn;
+  const colMajor = nely<=nelx, inner = colMajor?nely:nelx, bw = 2*inner+5;
+  const nid = colMajor ? (i,j)=>i*(nely+1)+j : (i,j)=>j*(nelx+1)+i;
+  const edof = new Int32Array(ne*8);
+  for (let ey=0;ey<nely;ey++) for (let ex=0;ex<nelx;ex++){
+    const e=ey*nelx+ex, ns=[nid(ex,ey),nid(ex+1,ey),nid(ex+1,ey+1),nid(ex,ey+1)];
+    for (let a=0;a<4;a++){ edof[e*8+2*a]=2*ns[a]; edof[e*8+2*a+1]=2*ns[a]+1; }
+  }
+  M = {key,nelx,nely,h,W:P.W,Hh:nely*h,ne,nn,ndof,bw,nid,edof,
+       base:new Uint8Array(ne).fill(1), keep:new Uint8Array(ne),
+       x:new Float64Array(ne).fill(1), vm:new Float64Array(ne), hasResult:false};
+  resetOpt(); rasterize(); updateMeshInfo();
+}
+
+function resetOpt(){
+  if (!M) return;
+  M.x.fill(1); M.vm.fill(0); M.hasResult=false;
+  iter=0; hist=[]; converged=false; stats=null; atGoal=0; M.lw={};
+}
+
+// ---------- Bauraum (Pinselstriche) ----------
+function distSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax, dy=by-ay, l2=dx*dx+dy*dy;
+  let t = l2>0 ? ((px-ax)*dx+(py-ay)*dy)/l2 : 0; t=clampi(t,0,1);
+  return Math.hypot(px-ax-t*dx, py-ay-t*dy);
+}
+const strokeVal = m => m==='cut'?0:m==='add'?1:2;
+function setBase(e,v){ if (M.base[e]===0 && v!==0) M.x[e]=1; M.base[e]=v; }
+function applySeg(s,a,b){
+  const {nelx,nely,h}=M, r=s.r, v=strokeVal(s.mode);
+  const i0=clampi(Math.floor((Math.min(a[0],b[0])-r)/h-0.5),0,nelx-1), i1=clampi(Math.ceil((Math.max(a[0],b[0])+r)/h-0.5),0,nelx-1);
+  const j0=clampi(Math.floor((Math.min(a[1],b[1])-r)/h-0.5),0,nely-1), j1=clampi(Math.ceil((Math.max(a[1],b[1])+r)/h-0.5),0,nely-1);
+  for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++)
+    if (distSeg((i+.5)*h,(j+.5)*h,a[0],a[1],b[0],b[1])<=r) setBase(j*nelx+i,v);
+}
+function applyStroke(s){
+  const {nelx,nely,h}=M;
+  if (s.rect){
+    const [x0,y0,x1,y1]=s.rect, v=strokeVal(s.mode);
+    for (let j=0;j<nely;j++) for (let i=0;i<nelx;i++){
+      const cx=(i+.5)*h, cy=(j+.5)*h;
+      if (cx>=Math.min(x0,x1)&&cx<=Math.max(x0,x1)&&cy>=Math.min(y0,y1)&&cy<=Math.max(y0,y1)) setBase(j*nelx+i,v);
+    }
+    return;
+  }
+  const p=s.pts;
+  if (p.length===1) applySeg(s,p[0],p[0]);
+  for (let k=1;k<p.length;k++) applySeg(s,p[k-1],p[k]);
+}
+function rasterize(){
+  const prev=M.base.slice(); M.base.fill(1);
+  for (const s of strokes) applyStroke(s);
+  for (let e=0;e<M.ne;e++) if (prev[e]===0 && M.base[e]!==0) M.x[e]=1;
+}
+
+// ---------- Kurven -> Knoten ----------
+function curveNodes(c){
+  const {nelx,nely,h}=M, m=new Map();
+  const add=(x,y,w,tx,ty)=>{
+    const i=clampi(Math.round(x/h),0,nelx), j=clampi(Math.round(y/h),0,nely), k=i*(nely+1)+j;
+    let o=m.get(k); if(!o){o={i,j,w:0,tx:0,ty:0};m.set(k,o);}
+    o.w+=w; o.tx+=tx*w; o.ty+=ty*w;
+  };
+  const p=c.pts; let L=0;
+  for (let k=1;k<p.length;k++){
+    const dx=p[k][0]-p[k-1][0], dy=p[k][1]-p[k-1][1], len=Math.hypot(dx,dy);
+    if (len<1e-9) continue; L+=len;
+    const n=Math.max(1,Math.ceil(len/(h*0.25)));
+    for (let s=0;s<n;s++){ const f=(s+.5)/n; add(p[k-1][0]+dx*f,p[k-1][1]+dy*f,len/n,dx/len,dy/len); }
+  }
+  if (L===0) add(p[0][0],p[0][1],1,0,0);
+  const out=[...m.values()];
+  for (const o of out){ const l=Math.hypot(o.tx,o.ty); if(l>1e-12){o.tx/=l;o.ty/=l;} else {o.tx=0;o.ty=0;} }
+  return out;
+}
+function nodeActive(){
+  const {nelx,nely,base}=M, act=new Uint8Array((nelx+1)*(nely+1));
+  for (let ey=0;ey<nely;ey++) for (let ex=0;ex<nelx;ex++) if (base[ey*nelx+ex]!==0){
+    act[ex*(nely+1)+ey]=act[(ex+1)*(nely+1)+ey]=act[(ex+1)*(nely+1)+ey+1]=act[ex*(nely+1)+ey+1]=1;
+  }
+  return act;
+}
+function loadDir(c,o){
+  let dx,dy;
+  if (c.normal && (o.tx||o.ty)){ dx=-o.ty; dy=o.tx; }
+  else { const a=c.angle*Math.PI/180; dx=Math.cos(a); dy=Math.sin(a); }
+  return c.flip?[-dx,-dy]:[dx,dy];
+}
+function slideDir(c,o){
+  if (c.tangential && (o.tx||o.ty)) return [o.tx,o.ty];
+  const a=c.angle*Math.PI/180; return [Math.cos(a),Math.sin(a)];
+}
+function buildBC(){
+  const {nelx,nely,ndof,nid,keep,base}=M; keep.fill(0);
+  const F=new Float64Array(ndof), sup=[], act=nodeActive(), cases=[]; M.groups=[];
+  for (const c of curves){
+    const ns=curveNodes(c).filter(o=>act[o.i*(nely+1)+o.j]);
+    if (!ns.length) continue;
+    const grp={type:c.type, els:[]}; M.groups.push(grp);
+    if (c.type==='load'){
+      const Wt=ns.reduce((s,o)=>s+o.w,0), Fc=new Float64Array(ndof), sens=[];
+      for (const o of ns){ const [dx,dy]=loadDir(c,o), n=nid(o.i,o.j), f=c.F*o.w/Wt; F[2*n]+=f*dx; F[2*n+1]+=f*dy; Fc[2*n]+=f*dx; Fc[2*n+1]+=f*dy; sens.push({n,dx,dy,w:o.w/Wt}); }
+      cases.push({id:c.id, label:'L'+(cases.length+1), F:Fc, sens, uZul:c.uZul||0});
+    } else {
+      for (const o of ns){
+        const n=nid(o.i,o.j);
+        if (c.type==='fix') sup.push({n,both:true});
+        else { const [tx,ty]=slideDir(c,o); sup.push({n,both:false,nx:-ty,ny:tx}); }
+      }
+    }
+    for (const o of ns) for (let di=-1;di<=0;di++) for (let dj=-1;dj<=0;dj++){
+      const ex=o.i+di, ey=o.j+dj;
+      if (ex>=0&&ey>=0&&ex<nelx&&ey<nely){ const e=ey*nelx+ex; if (base[e]===1) keep[e]=1; if (base[e]!==0) grp.els.push(e); }
+    }
+  }
+  M.cases=cases;
+  return {F,sup,cases};
+}
+
+// ---------- Gleichungslöser: Band-Cholesky ----------
+function fem(Fs,sup){
+  if (KE_NU!==P.nu){ KE=computeKE(P.nu); KE_NU=P.nu; }
+  const {ndof,bw,ne,edof,base,x,keep}=M, w=bw+1, Et=P.E*P.t;
+  const A=new Float64Array(ndof*w);
+  for (let e=0;e<ne;e++){
+    const ee = base[e]===0 ? EMIN : (base[e]===2||keep[e]) ? 1 : x[e];
+    const s=Et*ee, o=e*8;
+    for (let a=0;a<8;a++){
+      const ga=edof[o+a], ra=ga*w;
+      for (let b=0;b<8;b++){ const gb=edof[o+b]; if (gb>=ga) A[ra+gb-ga]+=s*KE[a*8+b]; }
+    }
+  }
+  const pen=1e7*Et;
+  for (const s of sup){
+    const d=2*s.n;
+    if (s.both){ A[d*w]+=pen; A[(d+1)*w]+=pen; }
+    else { A[d*w]+=pen*s.nx*s.nx; A[d*w+1]+=pen*s.nx*s.ny; A[(d+1)*w]+=pen*s.ny*s.ny; }
+  }
+  const n=ndof, diag0=new Float64Array(n);
+  for (let i=0;i<n;i++) diag0[i]=A[i*w];
+  for (let i=0;i<n;i++){
+    const iw=i*w; let d=A[iw];
+    if (!(d>diag0[i]*1e-10)) return null;
+    d=Math.sqrt(d); A[iw]=d; const inv=1/d, m=Math.min(n-1,i+bw)-i;
+    for (let q=1;q<=m;q++) A[iw+q]*=inv;
+    for (let q=1;q<=m;q++){
+      const u=A[iw+q]; if (u===0) continue;
+      const jw=(i+q)*w-q;
+      for (let r=q;r<=m;r++) A[jw+r]-=u*A[iw+r];
+    }
+  }
+  return Fs.map(F=>{
+    const y=Float64Array.from(F);
+    for (let i=0;i<n;i++){ const iw=i*w; y[i]/=A[iw]; const yi=y[i]; if(yi===0) continue; const m=Math.min(n-1,i+bw)-i; for(let q=1;q<=m;q++) y[i+q]-=A[iw+q]*yi; }
+    for (let i=n-1;i>=0;i--){ const iw=i*w; let s=y[i]; const m=Math.min(n-1,i+bw)-i; for(let q=1;q<=m;q++) s-=A[iw+q]*y[i+q]; y[i]=s/A[iw]; }
+    return y;
+  });
+}
+
+// ================= SKO-Iteration =================
+function step(){
+  ensureMesh();
+  const {F,sup,cases}=buildBC();
+  let fs=0; for (const v of F) fs+=Math.abs(v);
+  if (!sup.length){ setMsg('Bitte mindestens ein Lager zeichnen.',true); return false; }
+  if (fs===0){ setMsg('Bitte eine Last zeichnen (auf dem Bauraum).',true); return false; }
+  const multi = P.multi && cases.length>1;
+  const sols=fem(multi?[F,...cases.map(c=>c.F)]:[F],sup);
+  const u=sols&&sols[0];
+  if (!u){ setMsg('Die Lagerung reicht nicht aus, die Struktur ist beweglich. Fixlager ergänzen oder Gleitrichtungen prüfen.',true); return false; }
+
+  const {ne,nelx,nely,edof,base,keep,x,vm,h}=M, nu=P.nu, c0=P.E/(1-nu*nu);
+  const xi=[-1,1,1,-1], et=[-1,-1,1,1];
+  let umax=0, C=0;
+  for (let i=0;i<u.length;i+=2) umax=Math.max(umax,Math.hypot(u[i],u[i+1]));
+  for (let i=0;i<u.length;i++) C+=F[i]*u[i];
+  // Spannung je Element für einen Verschiebungszustand
+  const stressField=(uu,vmOut)=>{
+    const st=new Float64Array(ne); let mx=0;
+    for (let e=0;e<ne;e++){
+      if (base[e]===0){ vmOut[e]=0; continue; }
+      const fixed = base[e]===2||keep[e], ee = fixed?1:x[e], o=e*8;
+      let ex=0,ey=0,g=0;
+      for (let a=0;a<4;a++){
+        const ux=uu[edof[o+2*a]], uy=uu[edof[o+2*a+1]], dx=xi[a]/(2*h), dy=et[a]/(2*h);
+        ex+=dx*ux; ey+=dy*uy; g+=dy*ux+dx*uy;
+      }
+      const s=c0*ee, sx=s*(ex+nu*ey), sy=s*(ey+nu*ex), txy=s*(1-nu)/2*g;
+      vmOut[e]=Math.sqrt(sx*sx-sx*sy+sy*sy+3*txy*txy);
+      st[e]=vmOut[e]/Math.pow(ee,STIM_Q);
+      if (ee>0.5) mx=Math.max(mx,vmOut[e]);
+    }
+    return [st,mx];
+  };
+  const q95=arrS=>{
+    const a=[]; for (let e=0;e<ne;e++) if (base[e]!==0 && (base[e]===2||keep[e]||x[e]>0.5)) a.push(arrS[e]);
+    a.sort((p,q)=>p-q); return a.length?(a[Math.floor(0.95*(a.length-1))]||a[a.length-1]||1):1;
+  };
+  let [stim,smax]=stressField(u,vm);
+
+  // Sensoren: Verschiebung jeder Last in Kraftrichtung (alle Lasten gleichzeitig)
+  if (!M.lw) M.lw={};
+  const sens=cases.map(c=>{
+    let d=0; for (const o of c.sens) d+=o.w*(u[2*o.n]*o.dx+u[2*o.n+1]*o.dy);
+    const over=c.uZul>0 && d>c.uZul;
+    const w=M.lw[c.id]||1; M.lw[c.id]= over ? Math.min(30,w*1.25) : Math.max(1,w*0.95);
+    return {id:c.id,label:c.label,d,uZul:c.uZul,over};
+  });
+  // Mehrere Lasten: jede Last als eigener Lastfall, Reiz = Hüllkurve über alle Lastfälle
+  if (multi){
+    const env=new Float64Array(ne), tmp=new Float64Array(ne), sc0=q95(stim);
+    const wmax=Math.max(1,...cases.map(c=>M.lw[c.id]||1)); // gleich verstärkt = keine Verschiebung der Gewichte
+    for (let e=0;e<ne;e++) env[e]=wmax*stim[e]/sc0;
+    cases.forEach((c,i)=>{
+      const [st]=stressField(sols[i+1],tmp), sc=q95(st), w=M.lw[c.id]||1;
+      for (let e=0;e<ne;e++){ const v=w*st[e]/sc; if (v>env[e]) env[e]=v; }
+    });
+    stim=env;
+  }
+
+  // Spannungen glätten (Filter)
+  const R=Math.ceil(P.rf), offs=[];
+  for (let dy=-R;dy<=R;dy++) for (let dx=-R;dx<=R;dx++){ const w=P.rf-Math.hypot(dx,dy); if (w>0) offs.push(dx,dy,w); }
+  const sf=new Float64Array(ne), design=[];
+  let nDom=0, nFix=0;
+  for (let ey=0;ey<nely;ey++) for (let ex=0;ex<nelx;ex++){
+    const e=ey*nelx+ex; if (base[e]===0) continue;
+    nDom++;
+    if (base[e]===2||keep[e]) nFix++; else design.push(e);
+    let sw=0, sv=0;
+    for (let k=0;k<offs.length;k+=3){
+      const nx=ex+offs[k], ny=ey+offs[k+1];
+      if (nx<0||ny<0||nx>=nelx||ny>=nely) continue;
+      const j=ny*nelx+nx; if (base[j]===0) continue;
+      sw+=offs[k+2]; sv+=offs[k+2]*stim[j];
+    }
+    sf[e]=sw>0?sv/sw:0;
+  }
+  if (!design.length){ setMsg('Kein optimierbarer Bauraum vorhanden.',true); return false; }
+
+  // Normierung auf 95-%-Quantil der tragenden Elemente
+  let arr=design.filter(e=>x[e]>0.5).map(e=>sf[e]);
+  if (arr.length<10) arr=design.map(e=>sf[e]);
+  arr.sort((a,b)=>a-b);
+  const scale=arr[Math.floor(0.95*(arr.length-1))]||arr[arr.length-1]||1;
+  const s=new Float64Array(design.length); let sm=0;
+  for (let q=0;q<design.length;q++){ s[q]=sf[design[q]]/scale; sm=Math.max(sm,s[q]); }
+
+  let sumx=0; for (const e of design) sumx+=x[e];
+  const Vnow=(sumx+nFix)/nDom, Vgoal=P.vol/100;
+  const Vt = Vnow<Vgoal ? Vgoal : Math.max(Vgoal, Vnow-P.rate/100);
+  const k=P.k;
+  const volOf=sr=>{ let t=0; for (let q=0;q<design.length;q++){ const e=design[q]; t+=clampi(x[e]+k*(s[q]-sr),EMIN,1); } return (t+nFix)/nDom; };
+  let lo=-1/k-1, hi=sm+1/k+1;
+  for (let it=0;it<60;it++){ const mid=(lo+hi)/2; if (volOf(mid)>Vt) lo=mid; else hi=mid; }
+  const sref=(lo+hi)/2;
+  let dmax=0; sumx=0;
+  for (let q=0;q<design.length;q++){
+    const e=design[q], nx=clampi(x[e]+k*(s[q]-sref),EMIN,1);
+    dmax=Math.max(dmax,Math.abs(nx-x[e])); x[e]=nx; sumx+=nx;
+  }
+  const repaired=repairPaths();
+  if (repaired){ sumx=0; for (const e of design) sumx+=x[e]; }
+  const Vnew=(sumx+nFix)/nDom;
+  iter++; M.hasResult=true;
+  hist.push({V:Vnew*100,C});
+  stats={V:Vnew*100,smax,umax,C,sref:sref*scale,sens};
+  const nh=hist.length;
+  atGoal = Math.abs(Vt-Vgoal)<1e-9 ? atGoal+1 : 0;
+  converged = atGoal>10 && (dmax<0.005 || Math.abs(hist[nh-1].C-hist[nh-6].C)/hist[nh-1].C<1e-3);
+  if (umax>P.W) setMsg('Sehr große Verschiebungen – Lagerung prüfen.',true);
+  else if (sens.some(z=>z.over)) setMsg('Sensor '+sens.filter(z=>z.over).map(z=>z.label).join(', ')+': Verschiebung über dem Grenzwert – Lastpfad wird verstärkt. Bleibt es rot, weniger Material entfernen.',true);
+  else if (repaired) setMsg(`Lastpfad zu ${repaired} Last(en) war abgerissen – wieder verbunden.`);
+  else setMsg(running?'Optimierung läuft …':'');
+  return true;
+}
+
+// Jede Last muss über tragendes Material (E > 0,5·E0) mit einem Lager verbunden sein.
+// Ist sie es nicht, wird der günstigste Weg durch den Bauraum wieder mit Material gefüllt.
+function repairPaths(){
+  const {nelx,nely,base,keep,x,ne}=M, groups=M.groups||[];
+  const sups=groups.filter(g=>g.type!=='load'), loads=groups.filter(g=>g.type==='load');
+  if (!sups.length||!loads.length) return 0;
+  const solid=e=>base[e]!==0&&(base[e]===2||keep[e]||x[e]>0.5);
+  const reach=new Uint8Array(ne), st=[];
+  for (const g of sups) for (const e of g.els) if (!reach[e]){ reach[e]=1; st.push(e); }
+  const nb=(e,f)=>{ const ex=e%nelx, ey=(e-ex)/nelx;
+    if (ex>0) f(e-1); if (ex<nelx-1) f(e+1); if (ey>0) f(e-nelx); if (ey<nely-1) f(e+nelx); };
+  const flood=()=>{ while(st.length){ const e=st.pop(); nb(e,j=>{ if(!reach[j]&&solid(j)){ reach[j]=1; st.push(j); } }); } };
+  flood();
+  let fixed=0;
+  for (const g of loads){
+    if (g.els.some(e=>reach[e])) continue;
+    // Dijkstra von allen erreichten Elementen zur Last
+    const dist=new Float64Array(ne).fill(Infinity), prev=new Int32Array(ne).fill(-1), heap=[];
+    const push=(d,e)=>{ heap.push([d,e]); let i=heap.length-1; while(i>0){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
+    const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1,r=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(r<heap.length&&heap[r][0]<heap[m][0]) m=r; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top; };
+    for (let e=0;e<ne;e++) if (reach[e]){ dist[e]=0; push(0,e); }
+    const target=new Uint8Array(ne); for (const e of g.els) target[e]=1;
+    let hit=-1;
+    while(heap.length){
+      const [d,e]=pop(); if (d>dist[e]) continue;
+      if (target[e]){ hit=e; break; }
+      nb(e,j=>{ if(base[j]===0) return; const nd=d+(solid(j)?0.05:1); if(nd<dist[j]){ dist[j]=nd; prev[j]=e; push(nd,j); } });
+    }
+    if (hit<0) continue; // kein Weg im Bauraum
+    for (let e=hit;e>=0&&!reach[e];e=prev[e]){
+      x[e]=1; nb(e,j=>{ if(base[j]===1&&!keep[j]) x[j]=Math.max(x[j],0.6); });
+      reach[e]=1; st.push(e);
+    }
+    flood(); fixed++;
+  }
+  return fixed;
+}
+
+function loop(){
+  if (!running) return;
+  const ok=step(); render(); updateStats();
+  if (!ok || converged || iter-runStart>=P.maxIt){
+    running=false; updateRunBtn();
+    if (ok){
+      const bad=stats&&stats.sens?stats.sens.filter(z=>z.over):[];
+      const base=converged?`Konvergiert nach ${iter} Iterationen.`:`Maximale Iterationszahl (${P.maxIt}) erreicht.`;
+      if (bad.length) setMsg(base+' Achtung: '+bad.map(z=>z.label).join(', ')+' gibt mehr nach als erlaubt – weniger Material entfernen.',true);
+      else setMsg(base+(stats&&stats.sens&&stats.sens.some(z=>z.uZul>0)?' Alle Sensoren im Grenzwert.':''));
+    }
+    return;
+  }
+  setTimeout(loop,10);
+}
+function toggleRun(){
+  if (running){ running=false; updateRunBtn(); setMsg('Pausiert.'); return; }
+  { runStart=iter; atGoal=0; running=true; converged=false; updateRunBtn(); setMsg('Optimierung läuft …'); loop(); }
+}
+function updateRunBtn(){ $('btnRun').textContent = running?'❚❚ Pause':'▶ Start'; }
+
+// ================= Darstellung =================
+const cv=$('cv'), ctx=cv.getContext('2d'), wrap=$('wrap');
+let hoverId=null, dpr=1, sc=1, ox=0, oy=0, mouse=null, draft=null;
+const off=document.createElement('canvas'), offCtx=off.getContext('2d');
+const C_PAPER=[243,240,232], C_DESIGN=[226,221,208], C_INK=[21,23,30], C_KEEP=[31,111,102];
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(wrap.clientWidth*dpr)); cv.height=Math.max(1,Math.round(wrap.clientHeight*dpr));
+  render();
+}
+function layout(){
+  const cw=cv.width/dpr, ch=cv.height/dpr, m=64;
+  sc=Math.max(0.01,Math.min((cw-2*m)/M.W,(ch-2*m)/M.Hh));
+  ox=(cw-M.W*sc)/2; oy=(ch-M.Hh*sc)/2;
+}
+const toS=(x,y)=>[ox+x*sc, oy+(M.Hh-y)*sc];
+const toW=(px,py)=>[(px-ox)/sc, M.Hh-(py-oy)/sc];
+
+function stressColor(t){
+  const st=[[31,111,102],[42,157,143],[243,217,184],[255,107,61],[184,58,18]];
+  t=clampi(t,0,1)*(st.length-1); const i=Math.min(st.length-2,Math.floor(t)), f=t-i;
+  return st[i].map((v,k)=>v+(st[i+1][k]-v)*f);
+}
+function drawField(){
+  const {nelx,nely,base,keep,x,vm}=M;
+  const eff=e=> base[e]===0?0:(base[e]===2||keep[e])?1:x[e];
+  let S=1, img;
+  if (view==='kontur'){
+    S=clampi(Math.floor(1600/Math.max(nelx,nely)),1,8);
+    const W=nelx*S, H=nely*S; off.width=W; off.height=H; img=offCtx.createImageData(W,H);
+    const nv=new Float32Array((nelx+1)*(nely+1));
+    for (let i=0;i<=nelx;i++) for (let j=0;j<=nely;j++){
+      let s=0,c=0;
+      for (let di=-1;di<=0;di++) for (let dj=-1;dj<=0;dj++){ const ex=i+di, ey=j+dj; if (ex>=0&&ey>=0&&ex<nelx&&ey<nely){ s+=eff(ey*nelx+ex); c++; } }
+      nv[i*(nely+1)+j]=s/c;
+    }
+    const d=img.data;
+    for (let py=0;py<H;py++){
+      const v=nely-(py+.5)/S, j=Math.min(nely-1,Math.floor(v)), fv=v-j;
+      for (let px=0;px<W;px++){
+        const uu=(px+.5)/S, i=Math.min(nelx-1,Math.floor(uu)), fu=uu-i;
+        const a=nv[i*(nely+1)+j], b=nv[(i+1)*(nely+1)+j], c=nv[(i+1)*(nely+1)+j+1], dd=nv[i*(nely+1)+j+1];
+        const val=a*(1-fu)*(1-fv)+b*fu*(1-fv)+c*fu*fv+dd*(1-fu)*fv;
+        const e=j*nelx+i, bg=base[e]===0?C_PAPER:C_DESIGN, mat=base[e]===2?C_KEEP:C_INK;
+        let t=(val-0.42)/0.16; t=t<0?0:t>1?1:t*t*(3-2*t);
+        const o=(py*W+px)*4;
+        d[o]=bg[0]+(mat[0]-bg[0])*t; d[o+1]=bg[1]+(mat[1]-bg[1])*t; d[o+2]=bg[2]+(mat[2]-bg[2])*t; d[o+3]=255;
+      }
+    }
+  } else {
+    off.width=nelx; off.height=nely; img=offCtx.createImageData(nelx,nely);
+    const d=img.data;
+    let vref=1;
+    if (view==='spannung'){
+      const a=[]; for (let e=0;e<M.ne;e++) if (eff(e)>0.5) a.push(vm[e]);
+      a.sort((p,q)=>p-q); vref=a.length?a[Math.floor(0.98*(a.length-1))]||1:1; M.vref=vref;
+    }
+    for (let ey=0;ey<nely;ey++) for (let ex=0;ex<nelx;ex++){
+      const e=ey*nelx+ex, o=((nely-1-ey)*nelx+ex)*4; let col;
+      if (base[e]===0) col=C_PAPER;
+      else if (view==='dichte'){ const t=eff(e), mat=base[e]===2?C_KEEP:C_INK; col=C_DESIGN.map((v,k)=>v+(mat[k]-v)*t); }
+      else col = eff(e)>0.5 ? (M.hasResult?stressColor(vm[e]/vref):C_INK) : C_DESIGN;
+      d[o]=col[0]; d[o+1]=col[1]; d[o+2]=col[2]; d[o+3]=255;
+    }
+  }
+  offCtx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled = view==='kontur';
+  ctx.drawImage(off,ox,oy,M.W*sc,M.Hh*sc);
+  ctx.imageSmoothingEnabled = true;
+}
+function drawFrame(){
+  ctx.save();
+  ctx.setLineDash([7,6]); ctx.strokeStyle='#B9BDC7'; ctx.lineWidth=1.2;
+  ctx.strokeRect(ox-0.5,oy-0.5,M.W*sc+1,M.Hh*sc+1);
+  ctx.setLineDash([]);
+  ctx.fillStyle='#6B6F79'; ctx.font='12px "JetBrains Mono", monospace'; ctx.textAlign='center';
+  ctx.fillText(fmt(M.W,1)+' mm', ox+M.W*sc/2, oy+M.Hh*sc+44);
+  ctx.save(); ctx.translate(ox-44, oy+M.Hh*sc/2); ctx.rotate(-Math.PI/2); ctx.fillText(fmt(M.Hh,1)+' mm',0,0); ctx.restore();
+  if (view==='spannung' && M.hasResult){
+    const gx=ox+M.W*sc-180, gy=oy+M.Hh*sc+30;
+    for (let i=0;i<180;i++){ const c=stressColor(i/179); ctx.fillStyle=`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`; ctx.fillRect(gx+i,gy,1,10); }
+    ctx.fillStyle='#6B6F79'; ctx.textAlign='left'; ctx.fillText('0',gx,gy+24);
+    ctx.textAlign='right'; ctx.fillText('≥ '+fmt(M.vref||0,1)+' MPa',gx+180,gy+24);
+  }
+  ctx.restore();
+}
+function sparse(list,min){
+  const out=[]; let last=null;
+  for (const o of list){ if (!last || Math.hypot(o.sx-last.sx,o.sy-last.sy)>=min){ out.push(o); last=o; } }
+  return out;
+}
+function arrow(x0,y0,x1,y1,col,w=2.2){
+  const a=Math.atan2(y1-y0,x1-x0), hl=9;
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1-Math.cos(a)*hl*0.8,y1-Math.sin(a)*hl*0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-hl*Math.cos(a-0.4),y1-hl*Math.sin(a-0.4)); ctx.lineTo(x1-hl*Math.cos(a+0.4),y1-hl*Math.sin(a+0.4)); ctx.closePath(); ctx.fill();
+}
+function drawPolyline(pts,col,w){
+  if (pts.length<2) return;
+  ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); pts.forEach((p,i)=>{ const [x,y]=toS(p[0],p[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+}
+function drawCurves(){
+  for (const c of curves){
+    const sel=c.id===selId, hov=c.id===hoverId && tool==='erase', col=c.type==='load'?'#FF6B3D':c.type==='fix'?'#1F6F66':'#2A9D8F';
+    const ns=curveNodes(c).map(o=>{ const [sx,sy]=toS(o.i*M.h,o.j*M.h); return {...o,sx,sy}; });
+    if (sel){
+      ctx.globalAlpha=0.3; drawPolyline(c.pts,'#FF6B3D',14);
+      if (c.pts.length===1 || ns.length===1){ ctx.fillStyle='#FF6B3D'; ctx.beginPath(); ctx.arc(ns[0].sx,ns[0].sy,14,0,7); ctx.fill(); }
+      ctx.globalAlpha=1;
+    }
+    if (hov){
+      ctx.globalAlpha=0.35; drawPolyline(c.pts,'#D62828',16);
+      ctx.fillStyle='#D62828'; for (const o of ns.length<40?ns:ns.filter((_,i)=>i%4===0)){ ctx.beginPath(); ctx.arc(o.sx,o.sy,9,0,7); ctx.fill(); }
+      ctx.globalAlpha=1;
+    }
+    drawPolyline(c.pts,col,c.type==='load'?3:5);
+    if (c.type==='load'){
+      const pts=sparse(ns,20).slice(0,40), L=38;
+      for (const o of pts){ const [dx,dy]=loadDir(c,o); arrow(o.sx-dx*L, o.sy+dy*L, o.sx, o.sy, col); }
+      const o=pts[0], [dx,dy]=loadDir(c,o);
+      ctx.font='600 12px "JetBrains Mono", monospace'; ctx.fillStyle='#B83A12'; ctx.textAlign='center';
+      const ci=(M.cases||[]).find(z=>z.id===c.id), sn=stats&&stats.sens&&stats.sens.find(z=>z.id===c.id);
+      const lx=o.sx-dx*(L+14), ly=o.sy+dy*(L+14)+4;
+      const halo=(t,X,Y)=>{ ctx.save(); ctx.lineWidth=5; ctx.lineJoin='round'; ctx.strokeStyle='rgba(243,240,232,.92)'; ctx.strokeText(t,X,Y); ctx.restore(); ctx.fillText(t,X,Y); };
+      halo((ci?ci.label+' · ':'')+'F = '+fmt(c.F,1)+' N', lx, ly);
+      if (sn && M.hasResult){
+        ctx.fillStyle=sn.over?'#D62828':'#1F6F66';
+        const up = dy>0 ? -16 : 16;
+        halo('δ = '+fmt(sn.d,sn.d<1?3:2)+' mm'+(sn.uZul>0?(sn.over?' > ':' ≤ ')+fmt(sn.uZul,3):''), lx, ly+up);
+      }
+    } else if (c.type==='fix'){
+      const big=ns.length===1;
+      for (const o of sparse(ns,big?0:12)){
+        const r=big?8:4.5; ctx.fillStyle=col; ctx.strokeStyle='#F3F0E8'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.rect(o.sx-r,o.sy-r,2*r,2*r); ctx.fill(); ctx.stroke();
+      }
+    } else {
+      for (const o of sparse(ns,ns.length===1?0:18)){
+        const [tx,ty]=slideDir(c,o), l=12;
+        ctx.strokeStyle=col; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(o.sx-tx*l,o.sy+ty*l); ctx.lineTo(o.sx+tx*l,o.sy-ty*l); ctx.stroke();
+        ctx.fillStyle='#F3F0E8'; ctx.beginPath(); ctx.arc(o.sx,o.sy,5,0,7); ctx.fill(); ctx.stroke();
+      }
+    }
+  }
+}
+function drawDraft(){
+  if (draft){
+    if (draft.rect){
+      const [a,b]=draft.rect, [x0,y0]=toS(a[0],a[1]), [x1,y1]=toS(b[0],b[1]);
+      ctx.setLineDash([5,4]); ctx.strokeStyle='#B83A12'; ctx.lineWidth=1.5;
+      ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0)); ctx.setLineDash([]);
+    } else if (draft.pts){
+      ctx.setLineDash([6,4]);
+      drawPolyline(draft.pts, draft.type==='load'?'#FF6B3D':'#1F6F66', 3);
+      ctx.setLineDash([]);
+    }
+  }
+  if (mouse && ['cut','add','keep'].includes(tool)){
+    ctx.strokeStyle='#B83A12'; ctx.lineWidth=1.2; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.arc(mouse[0],mouse[1],P.brush*sc,0,7); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function render(){
+  if (!M) return;
+  if (!running) buildBC();
+  layout();
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#F3F0E8'; ctx.fillRect(0,0,cv.width,cv.height);
+  drawField(); drawFrame(); drawCurves(); drawDraft();
+}
+function updateStats(){
+  $('sIt').textContent=iter;
+  $('sV').textContent=stats?fmt(stats.V,1)+' %':'100 %';
+  $('sS').textContent=stats?fmt(stats.smax,1)+' MPa':'–';
+  $('sU').textContent=stats?fmt(stats.umax,stats.umax<1?4:2)+' mm':'–';
+  $('sSens').innerHTML=stats&&stats.sens&&stats.sens.length?stats.sens.map(z=>`<span style="color:${z.over?'#FF8A80':'inherit'}">${z.label} ${fmt(z.d,z.d<1?3:2)}</span>`).join(' · ')+' mm':'–';
+  $('sC').textContent=stats?fmt(stats.C,0)+' N·mm':'–';
+  drawChart();
+}
+function drawChart(){
+  const c=$('chart'), g=c.getContext('2d'), W=c.width, H=c.height;
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#6B6F79'; g.font='20px "JetBrains Mono", monospace';
+  if (hist.length<2){ g.fillText('Verlauf erscheint beim Rechnen',8,H/2+6); return; }
+  const n=hist.length, C0=hist[0].C||1, cmax=Math.max(...hist.map(h=>h.C/C0),1);
+  const X=i=>8+(W-16)*i/(n-1);
+  g.lineWidth=3;
+  g.strokeStyle='#2A9D8F'; g.beginPath(); hist.forEach((h,i)=>{ const y=H-8-(H-36)*h.V/100; i?g.lineTo(X(i),y):g.moveTo(X(i),y); }); g.stroke();
+  g.strokeStyle='#FF6B3D'; g.beginPath(); hist.forEach((h,i)=>{ const y=H-8-(H-36)*(h.C/C0)/cmax; i?g.lineTo(X(i),y):g.moveTo(X(i),y); }); g.stroke();
+  g.fillStyle='#2A9D8F'; g.fillText('Volumen',8,20);
+  g.fillStyle='#FF6B3D'; g.fillText('Nachgiebigkeit ×'+fmt(hist[n-1].C/C0,2),130,20);
+}
+function setMsg(t,err){ const m=$('msg'); m.textContent=t||''; m.className=err?'err':''; }
+function updateMeshInfo(){
+  const cost=M.ndof*M.bw*M.bw/2;
+  $('meshInfo').textContent=`${M.nelx} × ${M.nely} Elemente · ${fmt(M.h,2)} mm · ${fmt(M.ndof)} FHG`+(cost>4e8?' · langsam':'');
+}
+
+// ================= Interaktion =================
+const TOOL_HINT={
+  select:'Kurve anklicken zum Bearbeiten. Entf löscht sie.',
+  fix:'Freihand ziehen, Shift = Gerade, Klick = Punkt. Sperrt x und y. Nahe am Rand rastet die Kurve ein.',
+  slide:'Freihand ziehen, Shift = Gerade, Klick = Punkt. Gleitet in der eingestellten Richtung.',
+  load:'Freihand ziehen, Shift = Gerade, Klick = Einzellast. Die Kraft verteilt sich über die Kurvenlänge.',
+  cut:'Material aus dem Bauraum malen. Shift + Ziehen = Rechteck.',
+  add:'Bauraum wieder ergänzen. Shift + Ziehen = Rechteck.',
+  erase:'Lager oder Last anklicken, um sie zu löschen. Rot markiert = wird gelöscht.',
+  keep:'Festbereich malen: bleibt immer Material (z. B. Flansch, Lagerauge). Shift + Ziehen = Rechteck.'
+};
+function setTool(t){
+  tool=t;
+  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+  $('brushRow').style.display=['cut','add','keep'].includes(t)?'':'none';
+  $('hint').textContent=TOOL_HINT[t];
+  if (t!=='select') selId=null;
+  cv.style.cursor=t==='select'?'pointer':t==='erase'?'not-allowed':'crosshair'; hoverId=null;
+  renderProps(); render();
+}
+function evPos(ev){ const r=cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
+function snapW(w){
+  const tol=8/sc; let [x,y]=w;
+  if (Math.abs(x)<tol) x=0; if (Math.abs(x-M.W)<tol) x=M.W;
+  if (Math.abs(y)<tol) y=0; if (Math.abs(y-M.Hh)<tol) y=M.Hh;
+  return [clampi(x,0,M.W), clampi(y,0,M.Hh)];
+}
+function pick(px,py){
+  let best=null, bd=12;
+  for (const c of curves){
+    const s=c.pts.map(p=>toS(p[0],p[1]));
+    let d = s.length===1 ? Math.hypot(px-s[0][0],py-s[0][1]) : Infinity;
+    for (let k=1;k<s.length;k++) d=Math.min(d,distSeg(px,py,s[k-1][0],s[k-1][1],s[k][0],s[k][1]));
+    if (d<bd){ bd=d; best=c.id; }
+  }
+  return best;
+}
+function removeCurves(fn){
+  if (!curves.some(fn)) return 0;
+  pushUndo(); const n=curves.length; curves=curves.filter(c=>!fn(c));
+  if (!curves.some(c=>c.id===selId)) selId=null;
+  renderProps(); render(); return n-curves.length;
+}
+function pushUndo(){ undoStack.push(JSON.stringify({curves,strokes})); if (undoStack.length>60) undoStack.shift(); }
+function undo(){
+  if (!undoStack.length) return;
+  const s=JSON.parse(undoStack.pop()); curves=s.curves; strokes=s.strokes; selId=null;
+  rasterize(); renderProps(); render();
+}
+cv.addEventListener('pointerdown',ev=>{
+  if (!M) return;
+  const [px,py]=evPos(ev), w=toW(px,py);
+  if (tool==='select'){ selId=pick(px,py); renderProps(); render(); return; }
+  if (tool==='erase'){ const id=pick(px,py); if (id!=null) removeCurves(c=>c.id===id); hoverId=null; render(); return; }
+  cv.setPointerCapture(ev.pointerId);
+  if (['fix','slide','load'].includes(tool)){
+    draft={type:tool, pts:[snapW(w)], start:[px,py]};
+  } else if (ev.shiftKey){
+    draft={rect:[w,w]};
+  } else {
+    pushUndo();
+    const s={mode:tool, r:P.brush, pts:[w]};
+    strokes.push(s); applySeg(s,w,w); draft={stroke:s};
+  }
+  render();
+});
+cv.addEventListener('pointermove',ev=>{
+  if (!M) return;
+  const [px,py]=evPos(ev), w=toW(px,py); mouse=[px,py];
+  if (draft){
+    if (draft.pts){
+      if (ev.shiftKey) draft.pts=[draft.pts[0], snapW(w)];
+      else { const l=draft.pts[draft.pts.length-1], [lx,ly]=toS(l[0],l[1]); if (Math.hypot(px-lx,py-ly)>4) draft.pts.push(snapW(w)); }
+    } else if (draft.rect) draft.rect[1]=w;
+    else if (draft.stroke){
+      const s=draft.stroke, l=s.pts[s.pts.length-1];
+      if (Math.hypot(w[0]-l[0],w[1]-l[1])>s.r*0.3){ s.pts.push(w); applySeg(s,l,w); }
+    }
+  }
+  if (tool==='erase'){ const id=pick(px,py); if (id!==hoverId){ hoverId=id; render(); } cv.style.cursor=id!=null?'pointer':'not-allowed'; return; }
+  if (draft || ['cut','add','keep'].includes(tool)) render();
+});
+cv.addEventListener('pointerleave',()=>{ mouse=null; if(!draft) render(); });
+function finishDraft(ev){
+  if (!draft) return;
+  if (draft.pts){
+    let pts=draft.pts;
+    const s0=toS(pts[0][0],pts[0][1]);
+    if (pts.every(p=>{ const s=toS(p[0],p[1]); return Math.hypot(s[0]-s0[0],s[1]-s0[1])<5; })) pts=[pts[0]];
+    pushUndo();
+    const c=Object.assign({id:nextId++, type:draft.type, pts}, JSON.parse(JSON.stringify(defaults[draft.type])));
+    curves.push(c); selId=c.id; renderProps();
+  } else if (draft.rect){
+    const [a,b]=draft.rect;
+    if (Math.abs(a[0]-b[0])>0 && Math.abs(a[1]-b[1])>0){ pushUndo(); const s={mode:tool, rect:[a[0],a[1],b[0],b[1]]}; strokes.push(s); applyStroke(s); }
+  }
+  draft=null; render();
+}
+cv.addEventListener('pointerup',finishDraft);
+cv.addEventListener('pointercancel',()=>{ draft=null; render(); });
+
+window.addEventListener('keydown',ev=>{
+  const ae=document.activeElement, inInput=(ae.tagName==='INPUT'&&!['checkbox','range'].includes(ae.type))||['SELECT','TEXTAREA'].includes(ae.tagName);
+  if ((ev.ctrlKey||ev.metaKey) && ev.key.toLowerCase()==='z'){ if(!inInput){ ev.preventDefault(); undo(); } return; }
+  if (inInput) return;
+  if ((ev.key==='Delete'||ev.key==='Backspace') && selId!=null){ pushUndo(); curves=curves.filter(c=>c.id!==selId); selId=null; renderProps(); render(); ev.preventDefault(); return; }
+  if (ev.key==='Escape'){ draft=null; selId=null; renderProps(); render(); return; }
+  if (ev.key===' '){ ev.preventDefault(); toggleRun(); return; }
+  const map={x:'erase',v:'select',f:'fix',g:'slide',l:'load',e:'cut',a:'add',k:'keep'};
+  const t=map[ev.key.toLowerCase()]; if (t) setTool(t);
+});
+
+// ---------- Eigenschaften-Panel ----------
+function renderProps(){
+  const c=curves.find(c=>c.id===selId);
+  const type=c?c.type:(['fix','slide','load'].includes(tool)?tool:null);
+  const box=$('props');
+  if (!type){ box.innerHTML='<p class="hint" style="margin-top:0">Mit „Auswahl“ eine Kurve anklicken, um Kraft, Richtung oder Gleitrichtung zu ändern.</p>'; return; }
+  const o=c||defaults[type];
+  let h=`<div class="ptitle">${c?'Ausgewählt':'Neue Kurve'}: ${NAMES[type]}</div>`;
+  if (type==='fix') h+='<p class="hint" style="margin-top:0">Sperrt die Verschiebung in x und y an allen Knoten entlang der Kurve.</p>';
+  if (type==='slide'){
+    h+=`<label class="row"><span>Gleitrichtung</span><input type="number" data-k="angle" step="5" value="${o.angle}"><em>°</em></label>
+        <div class="quick"><button data-a="0">↔ 0°</button><button data-a="90">↕ 90°</button><button data-a="45">⤢ 45°</button><button data-a="-45">⤡ −45°</button></div>
+        <label class="chk"><input type="checkbox" data-k="tangential" ${o.tangential?'checked':''}>tangential zur Kurve gleiten</label>
+        <p class="hint" style="margin-top:2px">Gesperrt wird die Verschiebung quer zur Gleitrichtung. 0° = waagerecht.</p>`;
+  }
+  if (type==='load'){
+    h+=`<label class="row"><span>Kraft gesamt</span><input type="number" data-k="F" step="100" value="${o.F}"><em>N</em></label>
+        <label class="row"><span>Richtung</span><input type="number" data-k="angle" step="5" value="${o.angle}"><em>°</em></label>
+        <div class="quick"><button data-a="-90">↓</button><button data-a="90">↑</button><button data-a="180">←</button><button data-a="0">→</button><button data-a="-45">↘</button><button data-a="-135">↙</button></div>
+        <label class="chk"><input type="checkbox" data-k="normal" ${o.normal?'checked':''}>senkrecht zur Kurve</label>
+        <label class="chk"><input type="checkbox" data-k="flip" ${o.flip?'checked':''}>Richtung umkehren</label>
+        <label class="row"><span>Sensor: max. Verschiebung</span><input type="number" data-k="uZul" min="0" step="0.01" value="${o.uZul||0}"><em>mm</em></label>
+        <p class="hint" style="margin-top:2px">0° = nach rechts, 90° = nach oben. Die Kraft wird gleichmäßig über die Kurve verteilt. Der Sensor misst die Verschiebung der Last in Kraftrichtung; 0 = kein Grenzwert.</p>`;
+  }
+  if (c) h+='<div class="btns" style="margin-top:10px"><button class="btn danger" id="btnDel">Kurve löschen</button></div>';
+  box.innerHTML=h;
+  const setv=(k,v)=>{ o[k]=v; if (c) defaults[type][k]=v; render(); };
+  box.querySelectorAll('input[data-k]').forEach(inp=>{
+    inp.addEventListener(inp.type==='checkbox'?'change':'input',()=>{
+      if (inp.type==='checkbox') setv(inp.dataset.k,inp.checked);
+      else { const v=parseFloat(inp.value); if (isFinite(v)) setv(inp.dataset.k,v); }
+    });
+  });
+  box.querySelectorAll('.quick button').forEach(b=>b.addEventListener('click',()=>{
+    setv('angle',+b.dataset.a);
+    if (type==='load'){ o.normal=false; o.flip=false; if (c){defaults.load.normal=false;defaults.load.flip=false;} }
+    if (type==='slide'){ o.tangential=false; if (c) defaults.slide.tangential=false; }
+    renderProps(); render();
+  }));
+  const del=$('btnDel');
+  if (del) del.addEventListener('click',()=>{ pushUndo(); curves=curves.filter(x=>x.id!==selId); selId=null; renderProps(); render(); });
+}
+
+// ---------- Parameter ----------
+function syncInputs(){
+  $('multi').checked=P.multi!==false;
+  $('remove').value=100-P.vol; $('removeOut').textContent=fmt(100-P.vol)+' %';
+  document.querySelectorAll('[data-p]').forEach(i=>i.value=P[i.dataset.p]);
+  document.querySelectorAll('[data-o]').forEach(o=>o.textContent=fmt(P[o.dataset.o],2));
+}
+document.querySelectorAll('[data-p]').forEach(inp=>{
+  inp.addEventListener(inp.type==='range'?'input':'change',()=>{
+    const k=inp.dataset.p, v=parseFloat(inp.value);
+    if (!isFinite(v)) { syncInputs(); return; }
+    P[k]=v;
+    if (k==='W'||k==='H') P[k]=Math.max(10,v);
+    if (k==='nu') P.nu=clampi(v,0,0.49);
+    syncInputs();
+    if (['W','H','nelx'].includes(k)){ running=false; updateRunBtn(); ensureMesh(); updateStats(); }
+    render();
+  });
+});
+
+$('multi').addEventListener('change',e=>{ P.multi=e.target.checked; });
+$('remove').addEventListener('input',e=>{
+  P.vol=clampi(100-parseFloat(e.target.value),5,90); syncInputs();
+  if (!running && M.hasResult) setMsg(`Ziel: ${fmt(100-P.vol)} % entfernen – mit Start weiterrechnen.`);
+});
+
+// ---------- Beispiele ----------
+const PRESETS={
+  kragarm:{P:{W:200,H:100,nelx:100},curves:[{type:'fix',pts:[[0,0],[0,100]]},{type:'load',pts:[[200,45],[200,55]],F:1000,angle:-90}],strokes:[]},
+  mbb:{P:{W:240,H:80,nelx:120},curves:[{type:'slide',pts:[[0,0],[0,80]],angle:90},{type:'slide',pts:[[240,0]],angle:0},{type:'load',pts:[[0,80],[6,80]],F:1000,angle:-90}],strokes:[]},
+  bruecke:{P:{W:240,H:80,nelx:120},curves:[{type:'fix',pts:[[0,0],[12,0]]},{type:'slide',pts:[[228,0],[240,0]],angle:0},{type:'load',pts:[[0,80],[240,80]],F:3000,angle:-90}],strokes:[]},
+  lwinkel:{P:{W:150,H:150,nelx:75},curves:[{type:'fix',pts:[[0,150],[60,150]]},{type:'load',pts:[[150,24],[150,36]],F:1000,angle:-90}],strokes:[{mode:'cut',rect:[60,60,160,160]}]},
+  konsole:{P:{W:120,H:160,nelx:60},curves:[{type:'fix',pts:[[0,130],[0,160]]},{type:'fix',pts:[[0,0],[0,30]]},{type:'load',pts:[[105,160],[120,160]],F:1500,angle:-90}],strokes:[{mode:'keep',r:6,pts:[[112,152]]}]},
+  leer:{P:{W:200,H:100,nelx:100},curves:[],strokes:[]}
+};
+function applySetup(s){
+  running=false; updateRunBtn();
+  Object.assign(P,{k:1,vol:40,rate:3,rf:1.5},s.P||{});
+  curves=(s.curves||[]).map(c=>Object.assign({id:nextId++}, JSON.parse(JSON.stringify(defaults[c.type]||{})), c, {id:nextId++}));
+  strokes=JSON.parse(JSON.stringify(s.strokes||[]));
+  selId=null; undoStack=[];
+  syncInputs(); ensureMesh(true); renderProps(); updateStats(); render(); setMsg('');
+}
+$('preset').addEventListener('change',e=>{ const p=PRESETS[e.target.value]; if (p) applySetup(p); e.target.value=''; });
+
+// ---------- Buttons ----------
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+document.querySelectorAll('#viewSeg button').forEach(b=>b.addEventListener('click',()=>{
+  view=b.dataset.v; document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.toggle('on',x===b)); render();
+}));
+$('btnRun').addEventListener('click',toggleRun);
+$('btnStep').addEventListener('click',()=>{ if (running) return; if (step()){ render(); updateStats(); } });
+$('btnReset').addEventListener('click',()=>{ running=false; updateRunBtn(); resetOpt(); updateStats(); render(); setMsg('Material zurückgesetzt.'); });
+$('btnClearBC').addEventListener('click',()=>{ const n=removeCurves(()=>true); setMsg(n?`${n} Lager/Lasten entfernt (Strg/⌘+Z macht es rückgängig).`:'Keine Lager oder Lasten vorhanden.'); });
+$('btnClear').addEventListener('click',()=>{ pushUndo(); curves=[]; strokes=[]; selId=null; rasterize(); resetOpt(); renderProps(); updateStats(); render(); });
+function download(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+$('btnPng').addEventListener('click',()=>{ const s=selId; selId=null; render(); cv.toBlob(b=>download('sko-ergebnis.png',b)); selId=s; render(); });
+$('btnSave').addEventListener('click',()=>{
+  const data={app:'sko-2d',version:1,P,curves:curves.map(({id,...c})=>c),strokes};
+  download('sko-setup.json',new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+});
+$('btnLoad').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',e=>{
+  const f=e.target.files[0]; if (!f) return;
+  f.text().then(t=>{ try{ applySetup(JSON.parse(t)); setMsg('Setup geladen.'); }catch(err){ setMsg('Datei konnte nicht gelesen werden.',true); } });
+  e.target.value='';
+});
+
+// ---------- Start ----------
+new ResizeObserver(resize).observe(wrap);
+syncInputs();
+applySetup(PRESETS.kragarm);
+setTool('fix');
+resize();
+</script>
+</body>
+</html>
